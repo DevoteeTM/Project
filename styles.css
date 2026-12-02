@@ -467,6 +467,7 @@ h1 {
   font-size: 1.05rem;
   line-height: 1.25;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 
@@ -747,6 +748,7 @@ h1 {
   font-size: 0.9rem;
   line-height: 1.45;
   -webkit-box-orient: vertical;
+  line-clamp: 3;
   -webkit-line-clamp: 3;
 }
 

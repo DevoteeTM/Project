@@ -169,7 +169,7 @@ function createWatchSearchUrl(movie) {
 }
 
 function renderHero() {
-  heroBackdrop.src = `specs/posters/${FEATURED_MOVIE.poster}`;
+  heroBackdrop.src = `images/${FEATURED_MOVIE.poster}`;
   heroTitle.textContent = FEATURED_MOVIE.title;
   heroScore.textContent = `${FEATURED_MOVIE.score} / 10`;
   heroYear.textContent = FEATURED_MOVIE.year;
@@ -201,7 +201,7 @@ function renderTopMovies() {
     poster.className = "top-movie-card__poster";
 
     const image = document.createElement("img");
-    image.src = `specs/posters/${movie.poster}`;
+    image.src = `images/${movie.poster}`;
     image.alt = `Постер фильма «${movie.title}»`;
     image.loading = index < 4 ? "eager" : "lazy";
     image.draggable = false;
@@ -349,6 +349,7 @@ function renderEntries() {
     status.setAttribute("aria-label", `Статус «${entry.title}»`);
     editButton.setAttribute("aria-label", `Редактировать «${entry.title}»`);
     deleteButton.setAttribute("aria-label", `Удалить «${entry.title}»`);
+    image.alt = `Постер фильма или сериала «${entry.title}»`;
 
     if (entryGenres.length > 0) {
       entryGenres.forEach((genre) => genreList.append(createGenreTag(genre)));
@@ -358,7 +359,6 @@ function renderEntries() {
 
     if (entry.posterUrl) {
       image.src = entry.posterUrl;
-      image.alt = `Постер: ${entry.title}`;
       image.addEventListener("error", () => image.classList.add("is-broken"), { once: true });
     }
 

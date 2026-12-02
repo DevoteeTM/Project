@@ -32,8 +32,8 @@
 
     <main class="page-shell">
       <section class="hero" id="home" aria-labelledby="page-title">
-        <div class="hero__media" aria-hidden="true">
-          <img id="hero-backdrop" alt="" />
+        <div class="hero__media">
+          <img id="hero-backdrop" alt="Постер фильма «Интерстеллар»" />
         </div>
         <div class="hero__content">
           <p class="eyebrow">Выбор недели</p>
@@ -62,13 +62,13 @@
       </section>
 
       <section class="top-movies" id="top-20" aria-labelledby="top-movies-title">
-        <div class="section-heading top-movies__heading">
+        <header class="section-heading top-movies__heading">
           <div>
             <p class="eyebrow">Выбор зрителей</p>
             <h2 id="top-movies-title">Топ-20 фильмов</h2>
           </div>
           <p>20 фильмов</p>
-        </div>
+        </header>
 
         <p class="top-movies__intro">
           Листайте подборку вбок, перетаскивайте её мышью или используйте стрелки.
@@ -101,10 +101,10 @@
       </section>
 
       <section id="catalog" aria-labelledby="collection-title">
-        <div class="section-heading">
+        <header class="section-heading">
           <h2 id="collection-title">Моя коллекция</h2>
           <p id="items-count" aria-live="polite">0 записей</p>
-        </div>
+        </header>
 
         <div class="collection-toolbar" id="collection-toolbar" hidden>
           <label class="filter-control" for="genre-filter">
@@ -131,22 +131,24 @@
           </label>
         </div>
 
-        <div class="empty-state" id="empty-state">
+        <section class="empty-state" id="empty-state" aria-labelledby="empty-title">
           <div class="empty-state__icon" aria-hidden="true">✦</div>
           <h3 id="empty-title">Пока здесь пусто</h3>
           <p id="empty-copy">Добавьте первый фильм или сериал — он появится в вашей коллекции.</p>
           <button class="button button--secondary" id="empty-add" type="button">
             Добавить запись
           </button>
-        </div>
+        </section>
 
-        <div class="cards" id="cards" aria-live="polite"></div>
+        <section class="cards" id="cards" aria-label="Карточки коллекции" aria-live="polite"></section>
       </section>
     </main>
 
+    <footer aria-label="Подвал страницы"></footer>
+
     <dialog class="dialog" id="add-dialog" aria-labelledby="dialog-title">
       <form class="movie-form" id="movie-form" novalidate>
-        <div class="dialog__header">
+        <header class="dialog__header">
           <div>
             <p class="eyebrow" id="dialog-eyebrow">Новая запись</p>
             <h2 id="dialog-title">Добавить в коллекцию</h2>
@@ -154,7 +156,7 @@
           <button class="icon-button" id="close-form" type="button" aria-label="Закрыть форму">
             ×
           </button>
-        </div>
+        </header>
 
         <div class="form-grid">
           <fieldset class="field field--full segmented-field">
@@ -279,7 +281,7 @@
       aria-describedby="delete-dialog-copy"
     >
       <div class="delete-confirmation">
-        <div class="dialog__header">
+        <header class="dialog__header">
           <div>
             <p class="eyebrow">Подтверждение</p>
             <h2 id="delete-dialog-title">Удалить запись?</h2>
@@ -287,7 +289,7 @@
           <button class="icon-button" id="close-delete" type="button" aria-label="Закрыть подтверждение">
             ×
           </button>
-        </div>
+        </header>
 
         <p class="delete-dialog__copy" id="delete-dialog-copy"></p>
         <p class="form-message" id="delete-message" role="alert"></p>
@@ -302,18 +304,18 @@
     <template id="card-template">
       <article class="card">
         <div class="card__poster">
-          <img alt="" loading="lazy" />
+          <img alt="Постер фильма или сериала" loading="lazy" />
           <span class="card__placeholder" aria-hidden="true">▶</span>
           <span class="card__type"></span>
         </div>
         <div class="card__body">
-          <div class="card__heading">
+          <header class="card__heading">
             <div>
               <p class="card__meta"></p>
               <h3 class="card__title"></h3>
             </div>
             <button class="card__edit" type="button" aria-label="Редактировать запись">✎</button>
-          </div>
+          </header>
           <div class="card__genres"></div>
           <p class="card__description"></p>
           <label class="card__status-label">
