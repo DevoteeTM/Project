@@ -834,6 +834,121 @@ h1 {
   background: rgba(255, 135, 112, 0.08);
 }
 
+.video-sources-field {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.video-sources-field legend {
+  grid-column: 1 / -1;
+}
+
+.player-dialog {
+  width: min(1080px, calc(100% - 32px));
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  background: #0d0d0d;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.7);
+}
+
+.player-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.86);
+  backdrop-filter: blur(10px);
+}
+
+.player-shell {
+  padding: clamp(16px, 3vw, 30px);
+}
+
+.player-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.player-header h2 {
+  margin-bottom: 0;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+}
+
+.player-stage {
+  position: relative;
+  display: grid;
+  min-height: min(58vw, 560px);
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+}
+
+.player-stage video {
+  display: block;
+  width: 100%;
+  max-height: min(62vh, 620px);
+  background: #000;
+}
+
+.player-message {
+  position: absolute;
+  max-width: 520px;
+  margin: 0;
+  padding: 22px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.55;
+}
+
+.player-controls {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto minmax(90px, 140px) auto;
+  gap: 12px;
+  margin-top: 16px;
+  align-items: center;
+}
+
+.player-controls .button {
+  min-height: 44px;
+  padding-inline: 14px;
+}
+
+.player-range,
+.player-volume {
+  display: flex;
+  align-items: center;
+}
+
+.player-range input,
+.player-volume input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.player-time {
+  min-width: 78px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .dialog {
   width: min(680px, calc(100% - 32px));
   max-height: calc(100vh - 32px);
@@ -1181,6 +1296,10 @@ h1 {
     grid-template-columns: 1fr;
   }
 
+  .video-sources-field {
+    grid-template-columns: 1fr;
+  }
+
   .field--full {
     grid-column: auto;
   }
@@ -1208,6 +1327,23 @@ h1 {
 
   .dialog__actions .button {
     width: 100%;
+  }
+
+  .player-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .player-range {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .player-time {
+    justify-self: start;
+  }
+
+  .player-volume {
+    min-width: 0;
   }
 }
 

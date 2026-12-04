@@ -20,6 +20,7 @@ const GENRES = [
   "Другое",
 ];
 const DEFAULT_STATUS = STATUSES[0];
+const VIDEO_SOURCE_TYPE = "cloudinary";
 const TOP_MOVIES = [
   { title: "Побег из Шоушенка", year: 1994, genre: "Драма", score: "9,3", rating: 5, poster: "01-shawshank-redemption.jpg" },
   { title: "Крёстный отец", year: 1972, genre: "Криминал", score: "9,2", rating: 5, poster: "02-the-godfather.jpg" },
@@ -86,6 +87,18 @@ const heroDescription = document.querySelector("#hero-description");
 const heroWatchLink = document.querySelector("#hero-watch");
 const heroTrailerLink = document.querySelector("#hero-trailer");
 const heroAddButton = document.querySelector("#hero-add");
+const filmVideoUrlInput = document.querySelector("#filmVideoUrl");
+const trailerVideoUrlInput = document.querySelector("#trailerVideoUrl");
+const playerDialog = document.querySelector("#player-dialog");
+const playerMode = document.querySelector("#player-mode");
+const playerTitle = document.querySelector("#player-title");
+const playerVideo = document.querySelector("#player-video");
+const playerMessage = document.querySelector("#player-message");
+const playerPlay = document.querySelector("#player-play");
+const playerSeek = document.querySelector("#player-seek");
+const playerTime = document.querySelector("#player-time");
+const playerVolume = document.querySelector("#player-volume");
+const playerFullscreen = document.querySelector("#player-fullscreen");
 
 const maximumYear = 2026;
 yearInput.max = String(maximumYear);
@@ -108,6 +121,36 @@ function normalizeGenres(entry) {
   return [];
 }
 
+function normalizeVideoSources(entry) {
+  const sources = entry?.videoSources;
+  if (!sources || typeof sources !== "object") return {};
+
+  return ["film", "trailer"].reduce((result, mode) => {
+    const source = sources[mode];
+    if (!source || typeof source !== "object" || source.type !== VIDEO_SOURCE_TYPE || !isCloudinaryVideoUrl(source.url)) {
+      return result;
+    }
+
+    result[mode] = { type: VIDEO_SOURCE_TYPE, url: source.url };
+    return result;
+  }, {});
+}
+
+function isCloudinaryVideoUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
+
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "res.cloudinary.com" || url.hostname.endsWith(".cloudinary.com")) &&
+      url.pathname.includes("/video/")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function loadEntries() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -116,6 +159,7 @@ function loadEntries() {
     return stored.filter(isStoredEntryValid).map((entry) => ({
       ...entry,
       genres: normalizeGenres(entry),
+      videoSources: normalizeVideoSources(entry),
       status: STATUSES.includes(entry.status) ? entry.status : DEFAULT_STATUS,
     }));
   } catch {
@@ -158,16 +202,6 @@ function createGenreTag(genre, isEmpty = false) {
   return tag;
 }
 
-function createTrailerSearchUrl(movie) {
-  const query = `${movie.title} ${movie.year} официальный трейлер`;
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
-}
-
-function createWatchSearchUrl(movie) {
-  const query = `${movie.title} ${movie.year}`;
-  return `https://www.kinopoisk.ru/index.php?kp_query=${encodeURIComponent(query)}`;
-}
-
 function renderHero() {
   heroBackdrop.src = `images/${FEATURED_MOVIE.poster}`;
   heroTitle.textContent = FEATURED_MOVIE.title;
@@ -176,16 +210,92 @@ function renderHero() {
   heroGenre.textContent = FEATURED_MOVIE.genre;
   heroDuration.textContent = FEATURED_MOVIE.duration;
   heroDescription.textContent = FEATURED_MOVIE.description;
-  heroWatchLink.href = createWatchSearchUrl(FEATURED_MOVIE);
-  heroTrailerLink.href = createTrailerSearchUrl(FEATURED_MOVIE);
+  heroWatchLink.onclick = () => openPlayer(FEATURED_MOVIE, "film");
+  heroTrailerLink.onclick = () => openPlayer(FEATURED_MOVIE, "trailer");
   heroWatchLink.setAttribute(
     "aria-label",
-    `Найти фильм «${FEATURED_MOVIE.title}» для легального просмотра на Кинопоиске`,
+    `Открыть встроенный просмотр фильма «${FEATURED_MOVIE.title}»`,
   );
   heroTrailerLink.setAttribute(
     "aria-label",
-    `Смотреть официальный трейлер фильма «${FEATURED_MOVIE.title}» на YouTube`,
+    `Открыть встроенный трейлер фильма «${FEATURED_MOVIE.title}»`,
   );
+}
+
+function getVideoSource(movie, mode) {
+  const source = normalizeVideoSources(movie)[mode];
+  return source?.type === VIDEO_SOURCE_TYPE ? source : null;
+}
+
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const totalSeconds = Math.floor(seconds);
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${minutes}:${remainingSeconds}`;
+}
+
+function updatePlayerTime() {
+  const current = formatTime(playerVideo.currentTime);
+  const duration = formatTime(playerVideo.duration);
+  playerTime.textContent = `${current} / ${duration}`;
+  playerSeek.value = playerVideo.duration ? String((playerVideo.currentTime / playerVideo.duration) * 100) : "0";
+}
+
+function resetPlayer() {
+  playerVideo.pause();
+  playerVideo.removeAttribute("src");
+  playerVideo.load();
+  playerVideo.controls = false;
+  playerMessage.textContent = "";
+  playerPlay.disabled = true;
+  playerSeek.disabled = true;
+  playerVolume.disabled = true;
+  playerFullscreen.disabled = true;
+  playerPlay.textContent = "Воспроизвести";
+  playerTime.textContent = "0:00 / 0:00";
+  playerSeek.value = "0";
+}
+
+function openPlayer(movie, mode) {
+  resetPlayer();
+  const modeLabel = mode === "trailer" ? "Трейлер" : "Фильм";
+  const source = getVideoSource(movie, mode);
+  playerMode.textContent = modeLabel;
+  playerTitle.textContent = movie.title;
+
+  if (!source) {
+    playerMessage.textContent = "Видео пока недоступно: для этой записи нет разрешённого Cloudinary-источника.";
+    playerDialog.showModal();
+    requestAnimationFrame(() => document.querySelector("#close-player").focus());
+    return;
+  }
+
+  playerVideo.src = source.url;
+  playerVideo.controls = false;
+  playerPlay.disabled = false;
+  playerSeek.disabled = false;
+  playerVolume.disabled = false;
+  playerFullscreen.disabled = false;
+  playerMessage.textContent = "Нажмите «Воспроизвести», чтобы начать просмотр.";
+  playerDialog.showModal();
+  requestAnimationFrame(() => playerPlay.focus());
+}
+
+function closePlayer() {
+  if (playerDialog.open) playerDialog.close();
+  resetPlayer();
+}
+
+function togglePlayerPlayback() {
+  if (!playerVideo.src) return;
+  if (playerVideo.paused) {
+    playerVideo.play().catch(() => {
+      playerMessage.textContent = "Не удалось запустить видео. Проверьте доступность Cloudinary-источника.";
+    });
+  } else {
+    playerVideo.pause();
+  }
 }
 
 function updateHeaderAppearance() {
@@ -228,25 +338,23 @@ function renderTopMovies() {
     score.className = "top-movie-card__score";
     score.textContent = `${movie.score} / 10`;
 
-    const trailerLink = document.createElement("a");
+    const trailerLink = document.createElement("button");
+    trailerLink.type = "button";
     trailerLink.className = "top-movie-card__trailer-link";
-    trailerLink.href = createTrailerSearchUrl(movie);
-    trailerLink.target = "_blank";
-    trailerLink.rel = "noopener noreferrer";
+    trailerLink.addEventListener("click", () => openPlayer(movie, "trailer"));
     trailerLink.setAttribute(
       "aria-label",
-      `Смотреть официальный трейлер фильма «${movie.title}» (${movie.year}) на YouTube`,
+      `Открыть встроенный трейлер фильма «${movie.title}» (${movie.year})`,
     );
     trailerLink.textContent = "Смотреть трейлер";
 
-    const watchLink = document.createElement("a");
+    const watchLink = document.createElement("button");
+    watchLink.type = "button";
     watchLink.className = "top-movie-card__watch-link";
-    watchLink.href = createWatchSearchUrl(movie);
-    watchLink.target = "_blank";
-    watchLink.rel = "noopener noreferrer";
+    watchLink.addEventListener("click", () => openPlayer(movie, "film"));
     watchLink.setAttribute(
       "aria-label",
-      `Найти фильм «${movie.title}» (${movie.year}) для легального просмотра на Кинопоиске`,
+      `Открыть встроенный просмотр фильма «${movie.title}» (${movie.year})`,
     );
     watchLink.textContent = "Смотреть фильм";
 
@@ -425,6 +533,8 @@ function fillForm(entry) {
   form.elements.status.value = STATUSES.includes(entry.status) ? entry.status : DEFAULT_STATUS;
   form.elements.posterUrl.value = entry.posterUrl || "";
   form.elements.description.value = entry.description || "";
+  filmVideoUrlInput.value = entry.videoSources?.film?.url || "";
+  trailerVideoUrlInput.value = entry.videoSources?.trailer?.url || "";
 
   const selectedGenres = normalizeGenres(entry);
   form.querySelectorAll('input[name="genres"]').forEach((checkbox) => {
@@ -446,6 +556,8 @@ function openForm(entry = null) {
     submitButton.textContent = "Сохранить изменения";
   } else {
     descriptionCount.textContent = "0 / 2000";
+    filmVideoUrlInput.value = "";
+    trailerVideoUrlInput.value = "";
     dialogEyebrow.textContent = "Новая запись";
     dialogTitle.textContent = "Добавить в коллекцию";
     submitButton.textContent = "Добавить в коллекцию";
@@ -520,6 +632,12 @@ function validate(values) {
     }
   }
 
+  ["filmVideoUrl", "trailerVideoUrl"].forEach((fieldName) => {
+    if (values[fieldName] && !isCloudinaryVideoUrl(values[fieldName])) {
+      errors[fieldName] = "Укажите HTTPS-ссылку Cloudinary на видео из папки /video/.";
+    }
+  });
+
   return errors;
 }
 
@@ -533,7 +651,16 @@ function valuesFromForm() {
     status: String(formData.get("status") || DEFAULT_STATUS),
     posterUrl: String(formData.get("posterUrl") || "").trim(),
     description: String(formData.get("description") || "").trim(),
+    filmVideoUrl: String(formData.get("filmVideoUrl") || "").trim(),
+    trailerVideoUrl: String(formData.get("trailerVideoUrl") || "").trim(),
   };
+}
+
+function videoSourcesFromValues(values) {
+  const videoSources = {};
+  if (values.filmVideoUrl) videoSources.film = { type: VIDEO_SOURCE_TYPE, url: values.filmVideoUrl };
+  if (values.trailerVideoUrl) videoSources.trailer = { type: VIDEO_SOURCE_TYPE, url: values.trailerVideoUrl };
+  return videoSources;
 }
 
 form.addEventListener("submit", (event) => {
@@ -559,16 +686,24 @@ form.addEventListener("submit", (event) => {
     }
 
     const previousEntry = entries[index];
-    entries[index] = { ...previousEntry, ...values, updatedAt: new Date().toISOString() };
+    const { filmVideoUrl, trailerVideoUrl, ...entryValues } = values;
+    entries[index] = {
+      ...previousEntry,
+      ...entryValues,
+      videoSources: videoSourcesFromValues(values),
+      updatedAt: new Date().toISOString(),
+    };
     if (!saveEntries()) {
       entries[index] = previousEntry;
       formMessage.textContent = "Не удалось сохранить изменения. Проверьте настройки браузера и попробуйте ещё раз.";
       return;
     }
   } else {
+    const { filmVideoUrl, trailerVideoUrl, ...entryValues } = values;
     const entry = {
       id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      ...values,
+      ...entryValues,
+      videoSources: videoSourcesFromValues(values),
       status: values.status || DEFAULT_STATUS,
       createdAt: new Date().toISOString(),
     };
@@ -629,6 +764,39 @@ document.querySelector("#cancel-form").addEventListener("click", closeForm);
 document.querySelector("#close-delete").addEventListener("click", closeDeleteDialog);
 cancelDeleteButton.addEventListener("click", closeDeleteDialog);
 confirmDeleteButton.addEventListener("click", deleteEntry);
+document.querySelector("#close-player").addEventListener("click", closePlayer);
+playerPlay.addEventListener("click", togglePlayerPlayback);
+playerVideo.addEventListener("play", () => {
+  playerPlay.textContent = "Пауза";
+  playerMessage.textContent = "";
+});
+playerVideo.addEventListener("pause", () => {
+  playerPlay.textContent = "Воспроизвести";
+});
+playerVideo.addEventListener("timeupdate", updatePlayerTime);
+playerVideo.addEventListener("loadedmetadata", updatePlayerTime);
+playerVideo.addEventListener("ended", () => {
+  playerPlay.textContent = "Воспроизвести снова";
+});
+playerVideo.addEventListener("error", () => {
+  playerMessage.textContent = "Видео недоступно или Cloudinary не разрешает его воспроизведение в этом браузере.";
+  playerVideo.pause();
+});
+playerSeek.addEventListener("input", () => {
+  if (!playerVideo.duration) return;
+  playerVideo.currentTime = (Number(playerSeek.value) / 100) * playerVideo.duration;
+});
+playerVolume.addEventListener("input", () => {
+  playerVideo.volume = Number(playerVolume.value);
+});
+playerFullscreen.addEventListener("click", () => {
+  const stage = document.querySelector(".player-stage");
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.();
+  } else {
+    stage.requestFullscreen?.();
+  }
+});
 
 dialog.addEventListener("click", (event) => {
   if (event.target === dialog) closeForm();
@@ -646,6 +814,15 @@ deleteDialog.addEventListener("click", (event) => {
 deleteDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   closeDeleteDialog();
+});
+
+playerDialog.addEventListener("click", (event) => {
+  if (event.target === playerDialog) closePlayer();
+});
+
+playerDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closePlayer();
 });
 
 renderHero();
