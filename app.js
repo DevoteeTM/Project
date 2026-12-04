@@ -106,6 +106,7 @@ yearInput.max = String(maximumYear);
 let entries = loadEntries();
 let editingId = null;
 let pendingDeleteId = null;
+let playerReturnFocus = null;
 
 function normalizeGenres(entry) {
   if (Array.isArray(entry.genres)) {
@@ -257,7 +258,17 @@ function resetPlayer() {
   playerSeek.value = "0";
 }
 
+function showPlayerDialog() {
+  if (typeof playerDialog.showModal === "function") {
+    playerDialog.showModal();
+  } else {
+    playerDialog.setAttribute("open", "");
+    playerDialog.classList.add("is-open");
+  }
+}
+
 function openPlayer(movie, mode) {
+  playerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   resetPlayer();
   const modeLabel = mode === "trailer" ? "Трейлер" : "Фильм";
   const source = getVideoSource(movie, mode);
@@ -266,7 +277,7 @@ function openPlayer(movie, mode) {
 
   if (!source) {
     playerMessage.textContent = "Видео пока недоступно: для этой записи нет разрешённого Cloudinary-источника.";
-    playerDialog.showModal();
+    showPlayerDialog();
     requestAnimationFrame(() => document.querySelector("#close-player").focus());
     return;
   }
@@ -278,13 +289,23 @@ function openPlayer(movie, mode) {
   playerVolume.disabled = false;
   playerFullscreen.disabled = false;
   playerMessage.textContent = "Нажмите «Воспроизвести», чтобы начать просмотр.";
-  playerDialog.showModal();
+  showPlayerDialog();
+  playerVideo.play().catch(() => {
+    playerMessage.textContent = "Нажмите «Воспроизвести», чтобы начать просмотр.";
+  });
   requestAnimationFrame(() => playerPlay.focus());
 }
 
 function closePlayer() {
-  if (playerDialog.open) playerDialog.close();
+  if (typeof playerDialog.close === "function" && playerDialog.open) {
+    playerDialog.close();
+  } else {
+    playerDialog.removeAttribute("open");
+    playerDialog.classList.remove("is-open");
+  }
   resetPlayer();
+  playerReturnFocus?.focus();
+  playerReturnFocus = null;
 }
 
 function togglePlayerPlayback() {
@@ -773,6 +794,18 @@ playerVideo.addEventListener("play", () => {
 playerVideo.addEventListener("pause", () => {
   playerPlay.textContent = "Воспроизвести";
 });
+playerVideo.addEventListener("loadstart", () => {
+  if (!playerVideo.src) return;
+  playerMessage.textContent = "Загрузка видео…";
+});
+playerVideo.addEventListener("waiting", () => {
+  if (!playerVideo.src) return;
+  playerMessage.textContent = "Видео загружается…";
+});
+playerVideo.addEventListener("canplay", () => {
+  if (!playerVideo.src) return;
+  if (playerVideo.paused) playerMessage.textContent = "Нажмите «Воспроизвести», чтобы начать просмотр.";
+});
 playerVideo.addEventListener("timeupdate", updatePlayerTime);
 playerVideo.addEventListener("loadedmetadata", updatePlayerTime);
 playerVideo.addEventListener("ended", () => {
@@ -796,6 +829,9 @@ playerFullscreen.addEventListener("click", () => {
   } else {
     stage.requestFullscreen?.();
   }
+});
+document.addEventListener("fullscreenchange", () => {
+  playerFullscreen.textContent = document.fullscreenElement ? "Выйти из полного экрана" : "Полный экран";
 });
 
 dialog.addEventListener("click", (event) => {
