@@ -144,6 +144,42 @@
       </section>
     </main>
 
+    <section class="feedback-section" id="feedback" aria-labelledby="feedback-title">
+      <div class="feedback-section__inner">
+        <header class="section-heading">
+          <p class="eyebrow">Обратная связь</p>
+          <h2 id="feedback-title">Расскажите, что вы думаете</h2>
+        </header>
+
+        <form class="feedback-form" id="feedback-form">
+          <label class="field" for="feedback-name">
+            <span>Имя</span>
+            <input id="feedback-name" name="name" type="text" />
+          </label>
+
+          <label class="field" for="feedback-email">
+            <span>E-mail</span>
+            <input id="feedback-email" name="email" type="email" />
+          </label>
+
+          <label class="field" for="feedback-phone">
+            <span>Номер</span>
+            <input id="feedback-phone" name="phone" type="tel" />
+          </label>
+
+          <label class="field feedback-form__message" for="feedback-message">
+            <span>Сообщение</span>
+            <textarea id="feedback-message" name="message" rows="5"></textarea>
+          </label>
+
+          <div class="feedback-form__actions">
+            <button class="button button--primary" type="submit">Отправить</button>
+            <p class="feedback-form__status" id="feedback-status" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </div>
+    </section>
+
     <footer aria-label="Подвал страницы"></footer>
 
     <dialog class="dialog" id="add-dialog" aria-labelledby="dialog-title">
@@ -387,5 +423,7 @@
         </div>
       </article>
     </template>
+
+    <script src="script.js" defer></script>
   </body>
 </html>
