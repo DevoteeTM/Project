@@ -234,6 +234,25 @@ textarea:focus-visible {
   color: #8de0a8;
 }
 
+.feedback-error {
+  min-height: 0;
+  color: var(--danger);
+  font-size: 0.76rem;
+  font-weight: 520;
+}
+
+.feedback-error:empty {
+  display: none;
+}
+
+.feedback-field-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
 .hero {
   position: relative;
   left: 50%;

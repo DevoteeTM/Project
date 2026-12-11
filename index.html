@@ -154,22 +154,29 @@
         <form class="feedback-form" id="feedback-form">
           <label class="field" for="feedback-name">
             <span>Имя</span>
-            <input id="feedback-name" name="name" type="text" />
+            <input id="feedback-name" name="name" type="text" maxlength="100" aria-describedby="feedback-name-error" />
+            <span class="feedback-error" id="feedback-name-error"></span>
           </label>
 
           <label class="field" for="feedback-email">
             <span>E-mail</span>
-            <input id="feedback-email" name="email" type="email" />
+            <input id="feedback-email" name="email" type="email" maxlength="254" aria-describedby="feedback-email-error" />
+            <span class="feedback-error" id="feedback-email-error"></span>
           </label>
 
           <label class="field" for="feedback-phone">
             <span>Номер</span>
-            <input id="feedback-phone" name="phone" type="tel" />
+            <input id="feedback-phone" name="phone" type="tel" aria-describedby="feedback-phone-error" />
+            <span class="feedback-error" id="feedback-phone-error"></span>
           </label>
 
           <label class="field feedback-form__message" for="feedback-message">
             <span>Сообщение</span>
-            <textarea id="feedback-message" name="message" rows="5"></textarea>
+            <textarea id="feedback-message" name="message" rows="5" maxlength="300" aria-describedby="feedback-message-error feedback-message-count"></textarea>
+            <span class="feedback-field-meta">
+              <span class="feedback-error" id="feedback-message-error"></span>
+              <span id="feedback-message-count">0/300</span>
+            </span>
           </label>
 
           <div class="feedback-form__actions">
