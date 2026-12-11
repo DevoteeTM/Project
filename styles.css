@@ -245,6 +245,10 @@ textarea:focus-visible {
   display: none;
 }
 
+.feedback-field--invalid input {
+  border-color: var(--danger);
+}
+
 .feedback-field-meta {
   display: flex;
   justify-content: space-between;
