@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Movie Battle — выберите лучший фильм из двух." />
+    <title>Movie Battle — битва фильмов</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              netflix: "#E50914",
+              cinema: "#141414",
+              graphite: "#202020",
+            },
+            boxShadow: {
+              cinema: "0 24px 70px rgba(0, 0, 0, .38)",
+              red: "0 0 34px rgba(229, 9, 20, .34)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .film-card {
+        transition: transform 300ms ease, opacity 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+      }
+
+      .film-card:hover {
+        transform: translateY(-6px);
+      }
+
+      .film-card.is-winner {
+        border-color: #e50914;
+        box-shadow: 0 0 34px rgba(229, 9, 20, .34);
+        transform: translateY(-8px) scale(1.015);
+      }
+
+      .film-card.is-loser {
+        opacity: .48;
+        transform: scale(.98);
+      }
+
+      .film-card.is-winner .poster {
+        filter: saturate(1.2) brightness(1.08);
+      }
+
+      .poster {
+        transition: filter 300ms ease, transform 300ms ease;
+      }
+
+      .film-card:hover .poster {
+        transform: scale(1.025);
+      }
+
+      .vs-badge {
+        animation: pulse 2.4s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(229, 9, 20, .2); }
+        50% { box-shadow: 0 0 0 14px rgba(229, 9, 20, 0); }
+      }
+
+      @media (max-width: 767px) {
+        .battle-grid { grid-template-columns: 1fr; }
+        .vs-badge { margin: -1rem auto; z-index: 10; }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-cinema text-white antialiased">
+    <main class="relative isolate mx-auto flex min-h-screen max-w-7xl flex-col justify-center overflow-hidden px-5 py-10 sm:px-8 lg:px-12">
+      <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_top,rgba(229,9,20,.18),transparent_66%)]"></div>
+
+      <header class="mx-auto mb-10 max-w-3xl text-center">
+        <p class="mb-4 text-xs font-bold uppercase tracking-[.38em] text-netflix">Movie Battle</p>
+        <h1 class="text-4xl font-black tracking-tight sm:text-6xl">Какой фильм победит?</h1>
+        <p class="mx-auto mt-4 max-w-xl text-base leading-7 text-zinc-400 sm:text-lg">
+          Выберите фаворита. Один клик — и зрительский чемпион определён.
+        </p>
+      </header>
+
+      <section aria-labelledby="battle-title">
+        <h2 id="battle-title" class="sr-only">Текущая битва фильмов</h2>
+        <div id="battle-grid" class="battle-grid mx-auto grid max-w-6xl items-stretch gap-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-6">
+          <article class="film-card flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-graphite shadow-cinema" data-film="left">
+            <div class="poster relative flex aspect-[16/10] items-end overflow-hidden bg-gradient-to-br from-indigo-950 via-slate-800 to-black p-6 sm:aspect-[16/9] md:aspect-[4/3]">
+              <img class="absolute inset-0 h-full w-full object-cover opacity-75" src="images/09-inception.jpg" alt="Постер фильма «Начало»" />
+              <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(129,140,248,.25),transparent_34%),linear-gradient(145deg,rgba(5,10,20,.08),rgba(0,0,0,.86))]"></div>
+              <div class="relative">
+                <p class="mb-2 text-xs font-bold uppercase tracking-[.3em] text-indigo-200">A Nolan Film</p>
+                <p class="text-3xl font-black leading-none tracking-tight sm:text-5xl">INCEPTION</p>
+              </div>
+              <span class="absolute right-4 top-4 rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white/80">01</span>
+            </div>
+            <div class="flex flex-1 flex-col p-5 sm:p-7">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <h3 class="text-2xl font-bold">Начало</h3>
+                  <p class="mt-1 text-sm text-zinc-400">2010 · Фантастика, триллер</p>
+                </div>
+                <span class="shrink-0 rounded-lg bg-yellow-400/10 px-2.5 py-1.5 text-sm font-bold text-yellow-300">★ 8.8</span>
+              </div>
+              <p class="mt-5 flex-1 text-sm leading-6 text-zinc-300">Профессиональный вор проникает в сны людей, чтобы украсть секреты, но получает невозможное задание — внедрить идею.</p>
+              <button class="choose-button mt-6 min-h-12 w-full rounded-lg bg-netflix px-5 py-3 text-sm font-bold transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-graphite active:scale-[.98]" data-choice="left">Выбрать победителя</button>
+            </div>
+          </article>
+
+          <div class="vs-badge flex h-16 w-16 shrink-0 items-center justify-center self-center rounded-full border-4 border-cinema bg-netflix text-xl font-black italic shadow-red md:h-20 md:w-20 md:text-2xl">VS</div>
+
+          <article class="film-card flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-graphite shadow-cinema" data-film="right">
+            <div class="poster relative flex aspect-[16/10] items-end overflow-hidden bg-gradient-to-br from-amber-950 via-orange-800 to-black p-6 sm:aspect-[16/9] md:aspect-[4/3]">
+              <img class="absolute inset-0 h-full w-full object-cover opacity-75" src="images/02-the-godfather.jpg" alt="Постер фильма «Крёстный отец»" />
+              <div class="absolute inset-0 bg-[radial-gradient(circle_at_70%_25%,rgba(251,191,36,.25),transparent_32%),linear-gradient(145deg,rgba(35,12,3,.08),rgba(0,0,0,.86))]"></div>
+              <div class="relative">
+                <p class="mb-2 text-xs font-bold uppercase tracking-[.3em] text-amber-200">The classic</p>
+                <p class="text-3xl font-black leading-none tracking-tight sm:text-5xl">GODFATHER</p>
+              </div>
+              <span class="absolute right-4 top-4 rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white/80">02</span>
+            </div>
+            <div class="flex flex-1 flex-col p-5 sm:p-7">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <h3 class="text-2xl font-bold">Крёстный отец</h3>
+                  <p class="mt-1 text-sm text-zinc-400">1972 · Драма, криминал</p>
+                </div>
+                <span class="shrink-0 rounded-lg bg-yellow-400/10 px-2.5 py-1.5 text-sm font-bold text-yellow-300">★ 9.2</span>
+              </div>
+              <p class="mt-5 flex-1 text-sm leading-6 text-zinc-300">Стареющий глава мафиозной семьи передаёт власть сыну, который сначала хотел держаться подальше от семейного бизнеса.</p>
+              <button class="choose-button mt-6 min-h-12 w-full rounded-lg bg-netflix px-5 py-3 text-sm font-bold transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 focus:ring-offset-graphite active:scale-[.98]" data-choice="right">Выбрать победителя</button>
+            </div>
+          </article>
+        </div>
+
+        <div id="result" class="mx-auto mt-8 hidden max-w-xl rounded-2xl border border-netflix/40 bg-netflix/10 p-6 text-center" role="status" aria-live="polite">
+          <p class="text-xs font-bold uppercase tracking-[.3em] text-red-300">Победитель выбран</p>
+          <p id="result-text" class="mt-2 text-2xl font-black"></p>
+          <button id="next-battle" class="mt-5 min-h-12 rounded-lg border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/60">Следующая битва</button>
+        </div>
+      </section>
+
+      <footer class="mt-10 text-center text-xs text-zinc-600">Демонстрационная версия · Выбор сохраняется только на время текущей битвы</footer>
+    </main>
+
+    <script>
+      const movies = {
+        left: "Начало",
+        right: "Крёстный отец",
+      };
+      const cards = [...document.querySelectorAll("[data-film]")];
+      const result = document.querySelector("#result");
+      const resultText = document.querySelector("#result-text");
+      const nextBattle = document.querySelector("#next-battle");
+
+      function chooseWinner(choice) {
+        cards.forEach((card) => {
+          const isWinner = card.dataset.film === choice;
+          card.classList.toggle("is-winner", isWinner);
+          card.classList.toggle("is-loser", !isWinner);
+          card.querySelector(".choose-button").textContent = isWinner ? "Победитель" : "Проигравший";
+        });
+        resultText.textContent = `${movies[choice]} — чемпион этой битвы`;
+        result.classList.remove("hidden");
+        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function resetBattle() {
+        cards.forEach((card) => {
+          card.classList.remove("is-winner", "is-loser");
+          card.querySelector(".choose-button").textContent = "Выбрать победителя";
+        });
+        result.classList.add("hidden");
+      }
+
+      document.querySelectorAll(".choose-button").forEach((button) => {
+        button.addEventListener("click", () => chooseWinner(button.dataset.choice));
+      });
+      nextBattle.addEventListener("click", resetBattle);
+    </script>
+  </body>
+</html>
