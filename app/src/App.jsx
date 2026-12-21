@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import MovieForm from './components/MovieForm'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
@@ -6,8 +7,32 @@ import './App.css'
 
 function App() {
   const [count, setCount] = useState(0)
+  const [movies, setMovies] = useState([
+    {
+      id: 1,
+      title: 'Интерстеллар',
+      year: 2014,
+      description: 'Путешествие через космос ради спасения человечества.',
+    },
+    {
+      id: 2,
+      title: 'Матрица',
+      year: 1999,
+      description: 'Хакер узнаёт, что привычный мир — это иллюзия.',
+    },
+    {
+      id: 3,
+      title: 'Унесённые призраками',
+      year: 2001,
+      description: 'Девочка ищет путь домой в загадочном мире духов.',
+    },
+  ])
   const [reviewsVisible, setReviewsVisible] = useState(true)
   const reviews = ['Отличное приложение', 'Всё работает понятно', 'Удобно пользоваться']
+
+  const addMovie = (movie) => {
+    setMovies((currentMovies) => [...currentMovies, movie])
+  }
 
   return (
     <>
@@ -33,6 +58,23 @@ function App() {
       </section>
 
       <div className="ticks"></div>
+
+      <main className="movies-section">
+        <MovieForm onAdd={addMovie} />
+        <div className="movies-heading">
+          <h2>Фильмы</h2>
+          <p>Всего: {movies.length} фильмов</p>
+        </div>
+        <ul className="movie-list">
+          {movies.map((movie) => (
+            <li className="movie-card" key={movie.id}>
+              <h3>{movie.title}</h3>
+              <p className="movie-year">{movie.year}</p>
+              {movie.description && <p>{movie.description}</p>}
+            </li>
+          ))}
+        </ul>
+      </main>
 
       <section id="reviews">
         <h2>Отзывы</h2>
