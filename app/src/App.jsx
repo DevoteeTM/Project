@@ -6,6 +6,8 @@ import './App.css'
 
 function App() {
   const [count, setCount] = useState(0)
+  const [reviewsVisible, setReviewsVisible] = useState(true)
+  const reviews = ['Отличное приложение', 'Всё работает понятно', 'Удобно пользоваться']
 
   return (
     <>
@@ -31,6 +33,23 @@ function App() {
       </section>
 
       <div className="ticks"></div>
+
+      <section id="reviews">
+        <h2>Отзывы</h2>
+        <button
+          type="button"
+          onClick={() => setReviewsVisible((visible) => !visible)}
+        >
+          {reviewsVisible ? 'Скрыть отзывы' : 'Показать отзывы'}
+        </button>
+        {reviewsVisible && (
+          <ul>
+            {reviews.map((review) => (
+              <li key={review}>{review}</li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section id="next-steps">
         <div id="docs">
