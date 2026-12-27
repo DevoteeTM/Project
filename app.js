@@ -69,6 +69,7 @@ const dialogEyebrow = document.querySelector("#dialog-eyebrow");
 const dialogTitle = document.querySelector("#dialog-title");
 const submitButton = document.querySelector("#submit-form");
 const topMoviesList = document.querySelector("#top-movies-list");
+const topMoviesCount = document.querySelector("#top-movies-count");
 const topMoviesPrevious = document.querySelector("#top-movies-previous");
 const topMoviesNext = document.querySelector("#top-movies-next");
 const deleteDialog = document.querySelector("#delete-dialog");
@@ -330,25 +331,60 @@ function updateHeaderAppearance() {
 }
 
 function renderTopMovies() {
-  TOP_MOVIES.forEach((movie, index) => {
+  const ratedMovies = entries
+    .filter((entry) => entry.type === "Фильм" && normalizeRating(entry.rating))
+    .sort((first, second) => {
+      const ratingDifference = normalizeRating(second.rating) - normalizeRating(first.rating);
+      if (ratingDifference !== 0) return ratingDifference;
+
+      const firstTime = Date.parse(first.ratingUpdatedAt || first.updatedAt || first.createdAt || "") || 0;
+      const secondTime = Date.parse(second.ratingUpdatedAt || second.updatedAt || second.createdAt || "") || 0;
+      if (secondTime !== firstTime) return secondTime - firstTime;
+
+      return first.title.localeCompare(second.title, "ru");
+    })
+    .slice(0, 20);
+
+  topMoviesList.replaceChildren();
+  topMoviesCount.textContent = `${ratedMovies.length} ${ratedMovies.length === 1 ? "фильм" : "фильмов"}`;
+
+  if (ratedMovies.length === 0) {
+    const emptyTop = document.createElement("p");
+    emptyTop.className = "top-movies__empty";
+    emptyTop.textContent = "Оцените фильмы — здесь появится ваш топ.";
+    topMoviesList.append(emptyTop);
+    updateTopMovieArrows();
+    return;
+  }
+
+  ratedMovies.forEach((movie, index) => {
     const card = document.createElement("article");
     card.className = "top-movie-card";
 
     const poster = document.createElement("div");
     poster.className = "top-movie-card__poster";
 
-    const image = document.createElement("img");
-    image.src = `images/${movie.poster}`;
-    image.alt = `Постер фильма «${movie.title}»`;
-    image.loading = index < 4 ? "eager" : "lazy";
-    image.draggable = false;
+    if (movie.posterUrl) {
+      const image = document.createElement("img");
+      image.src = movie.posterUrl;
+      image.alt = `Постер фильма «${movie.title}»`;
+      image.loading = index < 4 ? "eager" : "lazy";
+      image.draggable = false;
+      poster.append(image);
+    } else {
+      const placeholder = document.createElement("span");
+      placeholder.className = "top-movie-card__placeholder";
+      placeholder.setAttribute("aria-hidden", "true");
+      placeholder.textContent = "★";
+      poster.append(placeholder);
+    }
 
     const body = document.createElement("div");
     body.className = "top-movie-card__body";
 
     const meta = document.createElement("p");
     meta.className = "top-movie-card__meta";
-    meta.textContent = `${movie.year} · ${movie.genre}`;
+    meta.textContent = `${index + 1} место${movie.year ? ` · ${movie.year}` : ""}`;
 
     const title = document.createElement("h3");
     title.textContent = movie.title;
@@ -361,36 +397,13 @@ function renderTopMovies() {
     stars.setAttribute("aria-label", `Оценка: ${movie.rating} из 5 звёзд`);
     stars.textContent = "★".repeat(movie.rating);
 
-    const score = document.createElement("span");
-    score.className = "top-movie-card__score";
-    score.textContent = `${movie.score} / 10`;
-
-    const trailerLink = document.createElement("button");
-    trailerLink.type = "button";
-    trailerLink.className = "top-movie-card__trailer-link";
-    trailerLink.addEventListener("click", () => openPlayer(movie, "trailer"));
-    trailerLink.setAttribute(
-      "aria-label",
-      `Открыть встроенный трейлер фильма «${movie.title}» (${movie.year})`,
-    );
-    trailerLink.textContent = "Смотреть трейлер";
-
-    const watchLink = document.createElement("button");
-    watchLink.type = "button";
-    watchLink.className = "top-movie-card__watch-link";
-    watchLink.addEventListener("click", () => openPlayer(movie, "film"));
-    watchLink.setAttribute(
-      "aria-label",
-      `Открыть встроенный просмотр фильма «${movie.title}» (${movie.year})`,
-    );
-    watchLink.textContent = "Смотреть фильм";
-
-    rating.append(stars, score);
-    body.append(meta, title, rating, trailerLink, watchLink);
-    poster.append(image);
+    rating.append(stars);
+    body.append(meta, title, rating);
     card.append(poster, body);
     topMoviesList.append(card);
   });
+
+  updateTopMovieArrows();
 }
 
 function updateTopMovieArrows() {
@@ -524,12 +537,16 @@ function updateRating(id, nextRating) {
   if (!entry || (nextRating !== null && normalizedRating === null)) return;
 
   const previousRating = normalizeRating(entry.rating);
+  const previousRatingUpdatedAt = entry.ratingUpdatedAt;
   entry.rating = normalizedRating;
+  entry.ratingUpdatedAt = new Date().toISOString();
   if (!saveEntries()) {
     entry.rating = previousRating;
+    entry.ratingUpdatedAt = previousRatingUpdatedAt;
     return;
   }
 
+  renderTopMovies();
   renderEntries();
 }
 

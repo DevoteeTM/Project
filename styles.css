@@ -542,6 +542,16 @@ h1 {
   transition: transform 280ms ease, filter 280ms ease;
 }
 
+.top-movie-card__placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: rgba(255, 202, 90, 0.8);
+  background: radial-gradient(circle at 50% 35%, rgba(229, 9, 20, 0.34), transparent 58%), var(--surface-raised);
+  font-size: 4rem;
+}
+
 .top-movie-card:hover .top-movie-card__poster img,
 .top-movie-card:focus-within .top-movie-card__poster img {
   filter: brightness(1.08) saturate(1.08);
@@ -597,6 +607,15 @@ h1 {
   background: rgba(255, 90, 54, 0.1);
   font-size: 0.74rem;
   font-weight: 750;
+}
+
+.top-movies__empty {
+  width: 100%;
+  padding: 28px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--muted);
+  text-align: center;
 }
 
 .top-movie-card__trailer-link,
@@ -1411,6 +1430,14 @@ h1 {
   .top-movie-card {
     width: min(72vw, 230px);
     min-width: min(72vw, 230px);
+  }
+
+  .top-movie-card h3 {
+    overflow-wrap: anywhere;
+  }
+
+  .top-movie-card__body {
+    padding: 14px;
   }
 
   .top-movies__rail {
