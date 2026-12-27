@@ -644,6 +644,11 @@ h1 {
   margin-top: 8px;
 }
 
+.top-movie-card__trailer-link,
+.top-movie-card__watch-link {
+  width: 100%;
+}
+
 .top-movie-card__trailer-link:hover,
 .top-movie-card__watch-link:hover {
   border-color: rgba(255, 90, 54, 0.65);

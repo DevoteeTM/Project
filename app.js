@@ -398,7 +398,7 @@ function renderTopMovies() {
     stars.textContent = "★".repeat(movie.rating);
 
     rating.append(stars);
-    body.append(meta, title, rating);
+    body.append(meta, title, rating, createTopMovieLink(movie, "trailer"), createTopMovieLink(movie, "film"));
     card.append(poster, body);
     topMoviesList.append(card);
   });
@@ -410,6 +410,22 @@ function updateTopMovieArrows() {
   const maximumScroll = topMoviesList.scrollWidth - topMoviesList.clientWidth;
   topMoviesPrevious.disabled = topMoviesList.scrollLeft <= 1;
   topMoviesNext.disabled = topMoviesList.scrollLeft >= maximumScroll - 1;
+}
+
+function createTopMovieLink(movie, mode) {
+  const query = [movie.title, movie.year, mode === "trailer" ? "официальный трейлер" : ""]
+    .filter(Boolean)
+    .join(" ");
+  const link = document.createElement("a");
+  link.className = mode === "trailer" ? "top-movie-card__trailer-link" : "top-movie-card__watch-link";
+  link.href = mode === "trailer"
+    ? `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+    : `https://www.kinopoisk.ru/index.php?kp_query=${encodeURIComponent(query)}`;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = mode === "trailer" ? "Смотреть трейлер" : "Смотреть фильм";
+  link.setAttribute("aria-label", `${link.textContent}: ${movie.title}${movie.year ? `, ${movie.year}` : ""}`);
+  return link;
 }
 
 function scrollTopMovies(direction) {
