@@ -162,6 +162,7 @@ function loadEntries() {
       genres: normalizeGenres(entry),
       videoSources: normalizeVideoSources(entry),
       status: STATUSES.includes(entry.status) ? entry.status : DEFAULT_STATUS,
+      rating: normalizeRating(entry.rating),
     }));
   } catch {
     return [];
@@ -176,6 +177,11 @@ function isStoredEntryValid(entry) {
     entry.title.trim().length > 0 &&
     TYPES.includes(entry.type)
   );
+}
+
+function normalizeRating(rating) {
+  const numericRating = Number(rating);
+  return Number.isInteger(numericRating) && numericRating >= 1 && numericRating <= 5 ? numericRating : null;
 }
 
 function saveEntries() {
@@ -465,6 +471,10 @@ function renderEntries() {
     const title = card.querySelector(".card__title");
     const genreList = card.querySelector(".card__genres");
     const cardDescription = card.querySelector(".card__description");
+    const ratingControls = card.querySelector(".card__rating");
+    const ratingStars = [...card.querySelectorAll(".card__rating-star")];
+    const ratingReset = card.querySelector(".card__rating-reset");
+    const ratingStatus = card.querySelector(".card__rating-status");
     const status = card.querySelector(".card__status");
     const editButton = card.querySelector(".card__edit");
     const deleteButton = card.querySelector(".card__delete");
@@ -474,6 +484,16 @@ function renderEntries() {
     meta.textContent = entry.year || "Год не указан";
     title.textContent = entry.title;
     cardDescription.textContent = entry.description || "Описание не добавлено.";
+    const rating = normalizeRating(entry.rating);
+    ratingStatus.textContent = rating ? `${"★".repeat(rating)} (${rating}/5)` : "Не оценено";
+    ratingControls.setAttribute("aria-label", `Оценка записи «${entry.title}»`);
+    ratingStars.forEach((star) => {
+      const value = Number(star.dataset.rating);
+      star.classList.toggle("is-selected", Boolean(rating && value <= rating));
+      star.setAttribute("aria-pressed", String(value === rating));
+      star.addEventListener("click", () => updateRating(entry.id, value));
+    });
+    ratingReset.addEventListener("click", () => updateRating(entry.id, null));
     status.value = STATUSES.includes(entry.status) ? entry.status : DEFAULT_STATUS;
     status.setAttribute("aria-label", `Статус «${entry.title}»`);
     editButton.setAttribute("aria-label", `Редактировать «${entry.title}»`);
@@ -496,6 +516,21 @@ function renderEntries() {
     deleteButton.addEventListener("click", () => openDeleteDialog(entry));
     cards.append(card);
   });
+}
+
+function updateRating(id, nextRating) {
+  const entry = entries.find((item) => item.id === id);
+  const normalizedRating = nextRating === null ? null : normalizeRating(nextRating);
+  if (!entry || (nextRating !== null && normalizedRating === null)) return;
+
+  const previousRating = normalizeRating(entry.rating);
+  entry.rating = normalizedRating;
+  if (!saveEntries()) {
+    entry.rating = previousRating;
+    return;
+  }
+
+  renderEntries();
 }
 
 function updateStatus(id, nextStatus, select) {

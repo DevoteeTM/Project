@@ -418,6 +418,18 @@
           </header>
           <div class="card__genres"></div>
           <p class="card__description"></p>
+          <div class="card__rating" role="group" aria-label="Оценка записи">
+            <span class="card__rating-label">Оценка</span>
+            <div class="card__rating-controls">
+              <button class="card__rating-star" type="button" data-rating="1" aria-label="1 звезда">★</button>
+              <button class="card__rating-star" type="button" data-rating="2" aria-label="2 звезды">★</button>
+              <button class="card__rating-star" type="button" data-rating="3" aria-label="3 звезды">★</button>
+              <button class="card__rating-star" type="button" data-rating="4" aria-label="4 звезды">★</button>
+              <button class="card__rating-star" type="button" data-rating="5" aria-label="5 звёзд">★</button>
+              <button class="card__rating-reset" type="button" aria-label="Удалить оценку">Сбросить</button>
+            </div>
+            <span class="card__rating-status" aria-live="polite"></span>
+          </div>
           <label class="card__status-label">
             <span>Статус</span>
             <select class="card__status" aria-label="Изменить статус просмотра">

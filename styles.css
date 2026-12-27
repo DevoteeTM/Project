@@ -867,6 +867,66 @@ h1 {
   -webkit-line-clamp: 3;
 }
 
+.card__rating {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.card__rating-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card__rating-star,
+.card__rating-reset {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--surface-raised);
+}
+
+.card__rating-star {
+  padding: 0 8px;
+  color: #6f6f78;
+  font-size: 1.35rem;
+}
+
+.card__rating-star.is-selected,
+.card__rating-star:hover,
+.card__rating-star:focus-visible {
+  border-color: rgba(255, 190, 67, 0.6);
+  color: #ffbe43;
+}
+
+.card__rating-reset {
+  padding: 0 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.card__rating-reset:hover,
+.card__rating-reset:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.card__rating-status {
+  min-height: 1.2em;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-transform: none;
+}
+
 .card__status-label {
   display: grid;
   margin-top: auto;
