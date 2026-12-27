@@ -1,16 +1,18 @@
-# React + Vite
+# Список хочу посмотреть
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React-страница личного списка фильмов и сериалов на русском языке.
 
-Currently, two official plugins are available:
+## Что умеет страница
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- показывает каталог фильмов и форму добавления;
+- отображает отзывы и позволяет скрывать их;
+- принимает обратную связь через управляемую форму с проверкой имени, почты и сообщения;
+- показывает ошибки рядом с полями и сообщение об успешной отправке;
+- перестраивает форму в одну колонку на узком экране.
 
-## React Compiler
+## Как проверить шаг 4
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+1. Запустить проект командой `npm run dev` в папке `app` и открыть адрес из терминала.
+2. На ширине 375px открыть блок «Обратная связь» и отправить пустую форму — ошибки появятся рядом с полями.
+3. Заполнить имя, корректную электронную почту и сообщение, затем нажать «Отправить сообщение» — появится «Спасибо! Сообщение принято.»
+4. Запустить `npm run build` и убедиться, что сборка завершается без ошибок.

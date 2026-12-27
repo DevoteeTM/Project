@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import MovieForm from './components/MovieForm'
+import FeedbackForm from './components/FeedbackForm'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
@@ -91,6 +92,10 @@ function App() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section id="feedback">
+        <FeedbackForm />
       </section>
 
       <section id="next-steps">
