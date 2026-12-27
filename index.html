@@ -22,6 +22,7 @@
         <a href="#home">Главная</a>
         <a href="#catalog">Каталог</a>
         <a href="#top-20">ТОП-20</a>
+        <a href="#favorites" id="favorites-nav">Избранное</a>
       </nav>
 
       <button class="button button--primary" id="open-form" type="button">
@@ -57,6 +58,10 @@
               <span aria-hidden="true">＋</span>
               В коллекцию
             </button>
+            <button class="button button--ghost favorite-button" id="hero-favorite" type="button" aria-pressed="false">
+              ♡ В избранное
+            </button>
+            <button class="button button--ghost" id="hero-details" type="button">Подробнее</button>
           </div>
         </div>
       </section>
@@ -141,6 +146,22 @@
         </section>
 
         <section class="cards" id="cards" aria-label="Карточки коллекции" aria-live="polite"></section>
+      </section>
+
+      <section id="favorites" aria-labelledby="favorites-title">
+        <header class="section-heading">
+          <div>
+            <p class="eyebrow">Сохранённые фильмы</p>
+            <h2 id="favorites-title">Избранное</h2>
+          </div>
+          <p id="favorites-count" aria-live="polite">0 фильмов</p>
+        </header>
+        <section class="cards" id="favorites-cards" aria-label="Избранные фильмы" aria-live="polite"></section>
+        <section class="empty-state" id="favorites-empty" aria-labelledby="favorites-empty-title">
+          <div class="empty-state__icon" aria-hidden="true">♡</div>
+          <h3 id="favorites-empty-title">Избранное пока пусто</h3>
+          <p>Нажмите «В избранное» на карточке или в подробностях фильма.</p>
+        </section>
       </section>
     </main>
 
@@ -401,6 +422,30 @@
       </div>
     </dialog>
 
+    <dialog class="movie-details-dialog" id="movie-details-dialog" aria-labelledby="movie-details-title">
+      <article class="movie-details">
+        <button class="icon-button movie-details__close" id="close-movie-details" type="button" aria-label="Закрыть подробности">×</button>
+        <div class="movie-details__poster">
+          <img id="movie-details-poster" alt="" />
+          <span id="movie-details-placeholder" aria-hidden="true">▶</span>
+        </div>
+        <div class="movie-details__content">
+          <p class="eyebrow" id="movie-details-type"></p>
+          <h2 id="movie-details-title"></h2>
+          <p class="movie-details__meta" id="movie-details-meta"></p>
+          <div class="movie-details__genres" id="movie-details-genres"></div>
+          <p class="movie-details__description" id="movie-details-description"></p>
+          <p class="movie-details__rating" id="movie-details-rating"></p>
+          <div class="movie-details__actions">
+            <button class="button button--primary" id="movie-details-watch" type="button">Смотреть фильм</button>
+            <button class="button button--secondary" id="movie-details-trailer" type="button">Смотреть трейлер</button>
+            <button class="button button--ghost favorite-button" id="movie-details-favorite" type="button" aria-pressed="false">♡ В избранное</button>
+            <button class="button button--ghost" id="movie-details-edit" type="button">Редактировать запись</button>
+          </div>
+        </div>
+      </article>
+    </dialog>
+
     <template id="card-template">
       <article class="card">
         <div class="card__poster">
@@ -416,6 +461,10 @@
             </div>
             <button class="card__edit" type="button" aria-label="Редактировать запись">✎</button>
           </header>
+          <div class="card__quick-actions">
+            <button class="button card__details" type="button">Подробнее</button>
+            <button class="button card__favorite favorite-button" type="button" aria-pressed="false">♡</button>
+          </div>
           <div class="card__genres"></div>
           <p class="card__description"></p>
           <div class="card__rating" role="group" aria-label="Оценка записи">

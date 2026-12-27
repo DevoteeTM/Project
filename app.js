@@ -1,4 +1,5 @@
 const STORAGE_KEY = "kinopolka.entries.v1";
+const FAVORITES_STORAGE_KEY = "kinopolka.favorites.v1";
 const TYPES = ["Фильм", "Сериал"];
 const STATUSES = ["Хочу посмотреть", "Смотрю", "Просмотрено"];
 const GENRES = [
@@ -100,6 +101,25 @@ const playerSeek = document.querySelector("#player-seek");
 const playerTime = document.querySelector("#player-time");
 const playerVolume = document.querySelector("#player-volume");
 const playerFullscreen = document.querySelector("#player-fullscreen");
+const heroFavoriteButton = document.querySelector("#hero-favorite");
+const heroDetailsButton = document.querySelector("#hero-details");
+const favoritesCards = document.querySelector("#favorites-cards");
+const favoritesEmpty = document.querySelector("#favorites-empty");
+const favoritesCount = document.querySelector("#favorites-count");
+const movieDetailsDialog = document.querySelector("#movie-details-dialog");
+const movieDetailsPoster = document.querySelector("#movie-details-poster");
+const movieDetailsPlaceholder = document.querySelector("#movie-details-placeholder");
+const movieDetailsType = document.querySelector("#movie-details-type");
+const movieDetailsTitle = document.querySelector("#movie-details-title");
+const movieDetailsMeta = document.querySelector("#movie-details-meta");
+const movieDetailsGenres = document.querySelector("#movie-details-genres");
+const movieDetailsDescription = document.querySelector("#movie-details-description");
+const movieDetailsRating = document.querySelector("#movie-details-rating");
+const movieDetailsWatch = document.querySelector("#movie-details-watch");
+const movieDetailsTrailer = document.querySelector("#movie-details-trailer");
+const movieDetailsFavorite = document.querySelector("#movie-details-favorite");
+const movieDetailsEdit = document.querySelector("#movie-details-edit");
+const closeMovieDetailsButton = document.querySelector("#close-movie-details");
 
 const maximumYear = 2026;
 yearInput.max = String(maximumYear);
@@ -108,6 +128,9 @@ let entries = loadEntries();
 let editingId = null;
 let pendingDeleteId = null;
 let playerReturnFocus = null;
+let favorites = loadFavorites();
+let selectedMovie = null;
+let movieDetailsReturnFocus = null;
 
 function normalizeGenres(entry) {
   if (Array.isArray(entry.genres)) {
@@ -194,6 +217,86 @@ function saveEntries() {
   }
 }
 
+function loadFavorites() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || "[]");
+    return Array.isArray(stored) ? [...new Set(stored.filter((id) => typeof id === "string"))] : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites() {
+  try {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getMovieId(movie) {
+  return movie?.source === "entry" ? `entry:${movie.id}` : `top:${movie.title}`;
+}
+
+function getMovieById(movieId) {
+  if (movieId.startsWith("entry:")) {
+    const entry = entries.find((item) => item.id === movieId.slice("entry:".length));
+    return entry ? { ...entry, source: "entry" } : null;
+  }
+
+  if (movieId.startsWith("top:")) {
+    const topMovie = TOP_MOVIES.find((movie) => movie.title === movieId.slice("top:".length));
+    return topMovie ? { ...topMovie, source: "top" } : null;
+  }
+
+  return null;
+}
+
+function isFavorite(movie) {
+  return favorites.includes(getMovieId(movie));
+}
+
+function updateFavoriteButton(button, movie) {
+  const favorite = isFavorite(movie);
+  button.setAttribute("aria-pressed", String(favorite));
+  button.setAttribute("aria-label", `${favorite ? "Убрать из избранного" : "Добавить в избранное"}: ${movie.title}`);
+  button.textContent = favorite ? "♥ В избранном" : "♡ В избранное";
+  button.classList.toggle("is-favorite", favorite);
+}
+
+function toggleFavorite(movie) {
+  const movieId = getMovieId(movie);
+  const wasFavorite = favorites.includes(movieId);
+  const previousFavorites = [...favorites];
+  favorites = wasFavorite
+    ? favorites.filter((id) => id !== movieId)
+    : [...favorites, movieId];
+
+  if (!saveFavorites()) {
+    favorites = previousFavorites;
+    return;
+  }
+
+  renderFavoriteButtons(movie);
+  renderFavorites();
+}
+
+function renderFavoriteButtons(movie) {
+  document.querySelectorAll(".favorite-button").forEach((button) => {
+    if (button.dataset.movieId === getMovieId(movie)) updateFavoriteButton(button, movie);
+  });
+}
+
+function createMovieGenres(movie) {
+  const genres = Array.isArray(movie.genres) ? movie.genres : movie.genre ? [movie.genre] : [];
+  return genres;
+}
+
+function getMoviePoster(movie) {
+  return movie.source === "top" ? `images/${movie.poster}` : movie.posterUrl;
+}
+
 function pluralizeEntries(count) {
   const lastTwo = count % 100;
   const last = count % 10;
@@ -218,8 +321,6 @@ function renderHero() {
   heroGenre.textContent = FEATURED_MOVIE.genre;
   heroDuration.textContent = FEATURED_MOVIE.duration;
   heroDescription.textContent = FEATURED_MOVIE.description;
-  heroWatchLink.onclick = () => openPlayer(FEATURED_MOVIE, "film");
-  heroTrailerLink.onclick = () => openPlayer(FEATURED_MOVIE, "trailer");
   heroWatchLink.setAttribute(
     "aria-label",
     `Открыть встроенный просмотр фильма «${FEATURED_MOVIE.title}»`,
@@ -228,6 +329,11 @@ function renderHero() {
     "aria-label",
     `Открыть встроенный трейлер фильма «${FEATURED_MOVIE.title}»`,
   );
+  const featuredMovie = { ...FEATURED_MOVIE, source: "top" };
+  heroFavoriteButton.dataset.movieId = getMovieId(featuredMovie);
+  updateFavoriteButton(heroFavoriteButton, featuredMovie);
+  heroDetailsButton.addEventListener("click", () => openMovieDetails(featuredMovie));
+  heroFavoriteButton.addEventListener("click", () => toggleFavorite(featuredMovie));
 }
 
 function getVideoSource(movie, mode) {
@@ -398,7 +504,23 @@ function renderTopMovies() {
     stars.textContent = "★".repeat(movie.rating);
 
     rating.append(stars);
-    body.append(meta, title, rating, createTopMovieLink(movie, "trailer"), createTopMovieLink(movie, "film"));
+    const actions = document.createElement("div");
+    actions.className = "top-movie-card__actions";
+    const entryMovie = { ...movie, source: "entry" };
+    const detailsButton = document.createElement("button");
+    detailsButton.className = "button top-movie-card__details";
+    detailsButton.type = "button";
+    detailsButton.textContent = "Подробнее";
+    detailsButton.addEventListener("click", () => openMovieDetails(entryMovie));
+    const favoriteButton = document.createElement("button");
+    favoriteButton.className = "button top-movie-card__favorite favorite-button";
+    favoriteButton.type = "button";
+    favoriteButton.dataset.movieId = getMovieId(entryMovie);
+    favoriteButton.setAttribute("aria-label", `Добавить в избранное: ${entryMovie.title}`);
+    updateFavoriteButton(favoriteButton, entryMovie);
+    favoriteButton.addEventListener("click", () => toggleFavorite(entryMovie));
+    actions.append(detailsButton, favoriteButton);
+    body.append(meta, title, rating, actions, createTopMovieLink(entryMovie, "trailer"), createTopMovieLink(entryMovie, "film"));
     card.append(poster, body);
     topMoviesList.append(card);
   });
@@ -507,7 +629,10 @@ function renderEntries() {
     const status = card.querySelector(".card__status");
     const editButton = card.querySelector(".card__edit");
     const deleteButton = card.querySelector(".card__delete");
+    const detailsButton = card.querySelector(".card__details");
+    const favoriteButton = card.querySelector(".card__favorite");
     const entryGenres = normalizeGenres(entry);
+    const entryMovie = { ...entry, source: "entry" };
 
     type.textContent = entry.type;
     meta.textContent = entry.year || "Год не указан";
@@ -527,6 +652,10 @@ function renderEntries() {
     status.setAttribute("aria-label", `Статус «${entry.title}»`);
     editButton.setAttribute("aria-label", `Редактировать «${entry.title}»`);
     deleteButton.setAttribute("aria-label", `Удалить «${entry.title}»`);
+    detailsButton.setAttribute("aria-label", `Открыть подробности: ${entry.title}`);
+    favoriteButton.setAttribute("aria-label", `Добавить в избранное: ${entry.title}`);
+    favoriteButton.dataset.movieId = getMovieId(entryMovie);
+    updateFavoriteButton(favoriteButton, entryMovie);
     image.alt = `Постер фильма или сериала «${entry.title}»`;
 
     if (entryGenres.length > 0) {
@@ -543,8 +672,124 @@ function renderEntries() {
     status.addEventListener("change", () => updateStatus(entry.id, status.value, status));
     editButton.addEventListener("click", () => openForm(entry));
     deleteButton.addEventListener("click", () => openDeleteDialog(entry));
+    detailsButton.addEventListener("click", () => openMovieDetails(entryMovie));
+    favoriteButton.addEventListener("click", () => toggleFavorite(entryMovie));
     cards.append(card);
   });
+}
+
+function renderFavorites() {
+  const favoriteMovies = favorites.map(getMovieById).filter(Boolean);
+  favoritesCards.replaceChildren();
+  favoritesEmpty.hidden = favoriteMovies.length > 0;
+  favoritesCards.hidden = favoriteMovies.length === 0;
+  favoritesCount.textContent = `${favoriteMovies.length} ${favoriteMovies.length === 1 ? "фильм" : "фильмов"}`;
+
+  favoriteMovies.forEach((movie) => favoritesCards.append(createFavoriteCard(movie)));
+}
+
+function createFavoriteCard(movie) {
+  const card = document.createElement("article");
+  card.className = "card favorite-card";
+
+  const poster = document.createElement("div");
+  poster.className = "card__poster";
+  const image = document.createElement("img");
+  image.alt = `Постер фильма или сериала «${movie.title}»`;
+  image.loading = "lazy";
+  const posterUrl = getMoviePoster(movie);
+  if (posterUrl) {
+    image.src = posterUrl;
+    image.addEventListener("error", () => image.classList.add("is-broken"), { once: true });
+  }
+  const placeholder = document.createElement("span");
+  placeholder.className = "card__placeholder";
+  placeholder.setAttribute("aria-hidden", "true");
+  placeholder.textContent = "▶";
+  poster.append(image, placeholder);
+
+  const body = document.createElement("div");
+  body.className = "card__body";
+  const meta = document.createElement("p");
+  meta.className = "card__meta";
+  meta.textContent = `${movie.type || "Фильм"}${movie.year ? ` · ${movie.year}` : ""}`;
+  const title = document.createElement("h3");
+  title.className = "card__title";
+  title.textContent = movie.title;
+  const genres = document.createElement("div");
+  genres.className = "card__genres";
+  const movieGenres = createMovieGenres(movie);
+  (movieGenres.length ? movieGenres : ["Жанр не указан"]).forEach((genre) => genres.append(createGenreTag(genre, genre === "Жанр не указан")));
+  const movieDescription = document.createElement("p");
+  movieDescription.className = "card__description";
+  movieDescription.textContent = movie.description || "Описание не добавлено.";
+  const actions = document.createElement("div");
+  actions.className = "card__quick-actions";
+  const detailsButton = document.createElement("button");
+  detailsButton.className = "button card__details";
+  detailsButton.type = "button";
+  detailsButton.textContent = "Подробнее";
+  detailsButton.addEventListener("click", () => openMovieDetails(movie));
+  const favoriteButton = document.createElement("button");
+  favoriteButton.className = "button card__favorite favorite-button";
+  favoriteButton.type = "button";
+  favoriteButton.dataset.movieId = getMovieId(movie);
+  favoriteButton.setAttribute("aria-label", `Убрать из избранного: ${movie.title}`);
+  updateFavoriteButton(favoriteButton, movie);
+  favoriteButton.addEventListener("click", () => toggleFavorite(movie));
+  actions.append(detailsButton, favoriteButton);
+  body.append(meta, title, genres, movieDescription, actions);
+  card.append(poster, body);
+  return card;
+}
+
+function openMovieDetails(movie) {
+  selectedMovie = movie;
+  movieDetailsReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  movieDetailsType.textContent = movie.type || "Фильм";
+  movieDetailsTitle.textContent = movie.title;
+  movieDetailsMeta.textContent = [movie.year || "Год не указан", movie.duration].filter(Boolean).join(" · ");
+  movieDetailsGenres.replaceChildren();
+  const genres = createMovieGenres(movie);
+  (genres.length ? genres : ["Жанр не указан"]).forEach((genre) => movieDetailsGenres.append(createGenreTag(genre, genre === "Жанр не указан")));
+  movieDetailsDescription.textContent = movie.description || "Описание не добавлено.";
+  movieDetailsRating.textContent = movie.rating
+    ? `Оценка: ${"★".repeat(movie.rating)} (${movie.rating}/5)`
+    : movie.score
+      ? `Рейтинг: ${movie.score} / 10`
+      : "Не оценено";
+  const posterUrl = getMoviePoster(movie);
+  movieDetailsPoster.classList.toggle("is-broken", !posterUrl);
+  movieDetailsPoster.alt = `Постер фильма или сериала «${movie.title}»`;
+  if (posterUrl) {
+    movieDetailsPoster.src = posterUrl;
+  } else {
+    movieDetailsPoster.removeAttribute("src");
+  }
+  movieDetailsPoster.onerror = () => {
+    movieDetailsPoster.classList.add("is-broken");
+    movieDetailsPlaceholder.hidden = false;
+  };
+  movieDetailsPlaceholder.hidden = Boolean(posterUrl);
+  movieDetailsEdit.hidden = movie.source !== "entry";
+  movieDetailsFavorite.dataset.movieId = getMovieId(movie);
+  updateFavoriteButton(movieDetailsFavorite, movie);
+  if (typeof movieDetailsDialog.showModal === "function") movieDetailsDialog.showModal();
+  else movieDetailsDialog.setAttribute("open", "");
+  requestAnimationFrame(() => closeMovieDetailsButton.focus());
+}
+
+function closeMovieDetails() {
+  if (movieDetailsDialog.open) movieDetailsDialog.close();
+  else movieDetailsDialog.removeAttribute("open");
+  movieDetailsReturnFocus?.focus();
+  movieDetailsReturnFocus = null;
+  selectedMovie = null;
+}
+
+function openMovieExternal(movie, mode) {
+  const link = createTopMovieLink(movie, mode);
+  window.open(link.href, "_blank", "noopener,noreferrer");
 }
 
 function updateRating(id, nextRating) {
@@ -564,6 +809,7 @@ function updateRating(id, nextRating) {
 
   renderTopMovies();
   renderEntries();
+  renderFavorites();
 }
 
 function updateStatus(id, nextStatus, select) {
@@ -612,7 +858,10 @@ function deleteEntry() {
   }
 
   closeDeleteDialog();
+  favorites = favorites.filter((favoriteId) => favoriteId !== `entry:${removedEntry.id}`);
+  saveFavorites();
   renderEntries();
+  renderFavorites();
 }
 
 function fillForm(entry) {
@@ -806,6 +1055,7 @@ form.addEventListener("submit", (event) => {
   }
 
   renderEntries();
+  renderFavorites();
   closeForm();
 });
 
@@ -847,6 +1097,8 @@ topMoviesList.addEventListener("keydown", (event) => {
 });
 document.querySelector("#open-form").addEventListener("click", () => openForm());
 heroAddButton.addEventListener("click", () => openForm());
+heroWatchLink.addEventListener("click", () => openPlayer(FEATURED_MOVIE, "film"));
+heroTrailerLink.addEventListener("click", () => openPlayer(FEATURED_MOVIE, "trailer"));
 document.querySelector("#empty-add").addEventListener("click", () => openForm());
 document.querySelector("#close-form").addEventListener("click", closeForm);
 document.querySelector("#cancel-form").addEventListener("click", closeForm);
@@ -902,6 +1154,34 @@ document.addEventListener("fullscreenchange", () => {
   playerFullscreen.textContent = document.fullscreenElement ? "Выйти из полного экрана" : "Полный экран";
 });
 
+movieDetailsWatch.addEventListener("click", () => {
+  if (!selectedMovie) return;
+  if (selectedMovie.source === "entry" && getVideoSource(selectedMovie, "film")) openPlayer(selectedMovie, "film");
+  else openMovieExternal(selectedMovie, "film");
+});
+movieDetailsTrailer.addEventListener("click", () => {
+  if (!selectedMovie) return;
+  if (selectedMovie.source === "entry" && getVideoSource(selectedMovie, "trailer")) openPlayer(selectedMovie, "trailer");
+  else openMovieExternal(selectedMovie, "trailer");
+});
+movieDetailsFavorite.addEventListener("click", () => {
+  if (selectedMovie) toggleFavorite(selectedMovie);
+});
+movieDetailsEdit.addEventListener("click", () => {
+  if (selectedMovie?.source !== "entry") return;
+  const entry = entries.find((item) => item.id === selectedMovie.id);
+  closeMovieDetails();
+  if (entry) openForm(entry);
+});
+closeMovieDetailsButton.addEventListener("click", closeMovieDetails);
+movieDetailsDialog.addEventListener("click", (event) => {
+  if (event.target === movieDetailsDialog) closeMovieDetails();
+});
+movieDetailsDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeMovieDetails();
+});
+
 dialog.addEventListener("click", (event) => {
   if (event.target === dialog) closeForm();
 });
@@ -935,3 +1215,4 @@ renderTopMovies();
 enableTopMoviesDragging();
 updateTopMovieArrows();
 renderEntries();
+renderFavorites();
