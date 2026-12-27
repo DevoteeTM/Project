@@ -450,29 +450,24 @@ function renderTopMovies() {
       return first.title.localeCompare(second.title, "ru");
     })
     .slice(0, 20);
+  const moviesToRender = ratedMovies.length
+    ? ratedMovies.map((movie) => ({ ...movie, source: "entry" }))
+    : TOP_MOVIES.map((movie) => ({ ...movie, source: "top" }));
 
   topMoviesList.replaceChildren();
-  topMoviesCount.textContent = `${ratedMovies.length} ${ratedMovies.length === 1 ? "фильм" : "фильмов"}`;
+  topMoviesCount.textContent = `${moviesToRender.length} ${moviesToRender.length === 1 ? "фильм" : "фильмов"}`;
 
-  if (ratedMovies.length === 0) {
-    const emptyTop = document.createElement("p");
-    emptyTop.className = "top-movies__empty";
-    emptyTop.textContent = "Оцените фильмы — здесь появится ваш топ.";
-    topMoviesList.append(emptyTop);
-    updateTopMovieArrows();
-    return;
-  }
-
-  ratedMovies.forEach((movie, index) => {
+  moviesToRender.forEach((movie, index) => {
     const card = document.createElement("article");
     card.className = "top-movie-card";
 
     const poster = document.createElement("div");
     poster.className = "top-movie-card__poster";
 
-    if (movie.posterUrl) {
+    const posterUrl = getMoviePoster(movie);
+    if (posterUrl) {
       const image = document.createElement("img");
-      image.src = movie.posterUrl;
+      image.src = posterUrl;
       image.alt = `Постер фильма «${movie.title}»`;
       image.loading = index < 4 ? "eager" : "lazy";
       image.draggable = false;
@@ -506,21 +501,20 @@ function renderTopMovies() {
     rating.append(stars);
     const actions = document.createElement("div");
     actions.className = "top-movie-card__actions";
-    const entryMovie = { ...movie, source: "entry" };
     const detailsButton = document.createElement("button");
     detailsButton.className = "button top-movie-card__details";
     detailsButton.type = "button";
     detailsButton.textContent = "Подробнее";
-    detailsButton.addEventListener("click", () => openMovieDetails(entryMovie));
+    detailsButton.addEventListener("click", () => openMovieDetails(movie));
     const favoriteButton = document.createElement("button");
     favoriteButton.className = "button top-movie-card__favorite favorite-button";
     favoriteButton.type = "button";
-    favoriteButton.dataset.movieId = getMovieId(entryMovie);
-    favoriteButton.setAttribute("aria-label", `Добавить в избранное: ${entryMovie.title}`);
-    updateFavoriteButton(favoriteButton, entryMovie);
-    favoriteButton.addEventListener("click", () => toggleFavorite(entryMovie));
+    favoriteButton.dataset.movieId = getMovieId(movie);
+    favoriteButton.setAttribute("aria-label", `Добавить в избранное: ${movie.title}`);
+    updateFavoriteButton(favoriteButton, movie);
+    favoriteButton.addEventListener("click", () => toggleFavorite(movie));
     actions.append(detailsButton, favoriteButton);
-    body.append(meta, title, rating, actions, createTopMovieLink(entryMovie, "trailer"), createTopMovieLink(entryMovie, "film"));
+    body.append(meta, title, rating, actions, createTopMovieLink(movie, "trailer"), createTopMovieLink(movie, "film"));
     card.append(poster, body);
     topMoviesList.append(card);
   });
